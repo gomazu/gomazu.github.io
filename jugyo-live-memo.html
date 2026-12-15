@@ -128,8 +128,9 @@
         line-height: 1;
         letter-spacing: 0.01em;
       }
-      .meter-wrap { display: flex; flex-direction: column; gap: 3px; }
-      .meter-label { font-size: 0.68rem; color: var(--ink-3); font-weight: 700; letter-spacing: 0.08em; }
+      .meter-wrap { display: flex; flex-direction: column; gap: 3px; min-width: 132px; }
+      .meter-label { font-size: 0.68rem; color: var(--ink-3); font-weight: 700; letter-spacing: 0.08em; display: flex; justify-content: space-between; gap: 8px; }
+      .meter-peak { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--ink-2); }
       .meter { display: flex; gap: 2px; align-items: flex-end; height: 20px; }
       .meter i {
         width: 5px;
@@ -235,8 +236,9 @@
       .diag dd.bad { color: var(--rec); font-weight: 700; }
 
       /* help */
-      .help ol { margin: 0; padding-left: 1.3em; font-size: 0.9rem; color: var(--ink-2); }
+      .help ol, .help ul { margin: 0; padding-left: 1.3em; font-size: 0.9rem; color: var(--ink-2); }
       .help li { margin-bottom: 6px; }
+      .help h3 { margin: 16px 0 8px; font-size: 0.82rem; font-weight: 900; letter-spacing: 0.1em; color: var(--ink-2); }
       .help p { font-size: 0.85rem; color: var(--ink-3); margin: 10px 0 0; }
 
       /* ---------- main / transcript ---------- */
@@ -349,9 +351,9 @@
           <span class="status-label" id="statusLabel">待機中</span>
         </div>
         <div class="timer" id="timer" aria-label="経過時間">0:00</div>
-        <div class="meter-wrap" aria-hidden="true">
-          <span class="meter-label">マイク入力</span>
-          <div class="meter" id="meter"></div>
+        <div class="meter-wrap">
+          <span class="meter-label"><span>マイク入力</span><span class="meter-peak" id="meterPeak">ピーク —</span></span>
+          <div class="meter" id="meter" aria-hidden="true"></div>
         </div>
         <div class="topbar-spacer"></div>
         <button class="btn-record" id="btnRecord" type="button">
@@ -373,6 +375,8 @@
           <h2 id="diagHeading">診断</h2>
           <dl class="diag">
             <dt>音声認識</dt><dd id="diagSupport">確認中…</dd>
+            <dt>使用マイク</dt><dd id="diagMic">—</dd>
+            <dt>入力ピーク</dt><dd id="diagPeak">—</dd>
             <dt>確定した発話</dt><dd id="diagFinal">0 件</dd>
             <dt>途中経過の受信</dt><dd id="diagInterim">0 回</dd>
             <dt>認識の再起動</dt><dd id="diagRestart">0 回</dd>
@@ -389,6 +393,13 @@
             <li>授業名を入れて「文字起こしを開始」。マイク許可のポップアップが出たら「許可」</li>
             <li>まとめがほしいタイミングで「全文コピー」して、チャットに貼って要約を頼む</li>
           </ol>
+          <h3>収音を良くするには</h3>
+          <ul>
+            <li>できるだけ<strong>前方席</strong>に座る（距離が一番効きます）</li>
+            <li>ノートPCのマイクは画面上部にあることが多いので、<strong>画面を先生の方へ向ける</strong></li>
+            <li>イヤホンのマイクや NVIDIA Broadcast 等のノイズ除去系の仮想マイクが選ばれていると遠くの声が消えることがあるので、<strong>内蔵マイク</strong>を選ぶ（診断欄の「使用マイク」で確認）</li>
+            <li>Windows の設定で<strong>マイク入力音量を上げる</strong></li>
+          </ul>
           <p>文字起こしはこのブラウザの中（localStorage）に自動保存されます。リロードしても消えませんが、別の端末・別のブラウザには引き継がれません。</p>
         </section>
       </aside>
@@ -415,6 +426,11 @@
           <strong>開始から25秒たっても、認識結果が1件も届いていません</strong>
           無言で失敗している可能性があります。上部の「マイク入力」メーターが声に反応して振れているか確認してください。
           振れていない場合はマイクの選択・ミュート・Windows のマイク設定を、振れているのに結果が来ない場合はネット接続を確認し、一度停止して開始し直してください。
+        </div>
+
+        <div class="banner banner-warn" id="bannerLowInput" hidden>
+          <strong>入力が小さいです。マイクの選択や座席位置を確認してください</strong>
+          開始からしばらくたってもマイク入力のピークが小さいままです。診断欄の「使用マイク」が内蔵マイクになっているか、画面が先生の方を向いているか、Windows のマイク入力音量が下がっていないか確認してください。声が届くようになるとこの警告は消えます。
         </div>
 
         <div class="banner banner-warn" id="bannerNotice" hidden></div>
@@ -460,6 +476,7 @@
           statusLabel: document.getElementById("statusLabel"),
           timer: document.getElementById("timer"),
           meter: document.getElementById("meter"),
+          meterPeak: document.getElementById("meterPeak"),
           btnRecord: document.getElementById("btnRecord"),
           btnRecordLabel: document.getElementById("btnRecordLabel"),
           btnNew: document.getElementById("btnNew"),
@@ -477,8 +494,11 @@
           bannerUnsupported: document.getElementById("bannerUnsupported"),
           bannerDenied: document.getElementById("bannerDenied"),
           bannerSilent: document.getElementById("bannerSilent"),
+          bannerLowInput: document.getElementById("bannerLowInput"),
           bannerNotice: document.getElementById("bannerNotice"),
           diagSupport: document.getElementById("diagSupport"),
+          diagMic: document.getElementById("diagMic"),
+          diagPeak: document.getElementById("diagPeak"),
           diagFinal: document.getElementById("diagFinal"),
           diagInterim: document.getElementById("diagInterim"),
           diagRestart: document.getElementById("diagRestart"),
@@ -505,6 +525,12 @@
         var wakeLock = null;
         var confirmDeleteId = null;
         var confirmDeleteTimer = null;
+        var lastInterimText = "";    // unfinalised text, salvaged if recognition ends
+        var peakSinceStart = 0;      // max input amplitude (0..1) this run
+        var peakHold = 0;            // decaying peak for display
+        var lastPeakRenderAt = 0;
+        var LOW_INPUT_PEAK = 0.04;   // ~-28 dBFS: below this the voice is barely arriving
+        var LOW_INPUT_AFTER_MS = 20000;
 
         function uid() {
           return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -585,17 +611,38 @@
             bar.className = i < lit ? (i >= meterBars.length - 4 ? "on hot" : "on") : "";
           });
         }
+        function fmtPeak(p) {
+          if (!p || p <= 0) return "—";
+          return Math.round(20 * Math.log10(Math.min(1, p))) + " dB";
+        }
+        function renderPeak() {
+          var label = fmtPeak(peakHold);
+          els.meterPeak.textContent = "ピーク " + label;
+          els.diagPeak.textContent = recording
+            ? label + "（開始後最大 " + fmtPeak(peakSinceStart) + "）"
+            : label;
+        }
         function meterLoop() {
           if (!analyser) return;
           var buf = new Uint8Array(analyser.fftSize);
           analyser.getByteTimeDomainData(buf);
           var sum = 0;
+          var peak = 0;
           for (var i = 0; i < buf.length; i++) {
             var v = (buf[i] - 128) / 128;
             sum += v * v;
+            var a = Math.abs(v);
+            if (a > peak) peak = a;
           }
           var rms = Math.sqrt(sum / buf.length);
           setMeter(Math.min(1, rms * 4));
+          if (peak > peakSinceStart) peakSinceStart = peak;
+          peakHold = Math.max(peak, peakHold * 0.985);
+          var now = Date.now();
+          if (now - lastPeakRenderAt >= 200) {
+            lastPeakRenderAt = now;
+            renderPeak();
+          }
           meterRaf = requestAnimationFrame(meterLoop);
         }
 
@@ -807,6 +854,34 @@
           els.btnRecordLabel.textContent = recording ? "停止する" : "文字起こしを開始";
         }
 
+        function commitUtterance(text) {
+          var trimmed = (text || "").trim();
+          if (!trimmed) return false;
+          var u = { t: Math.floor(elapsedMsNow() / 1000), text: trimmed };
+          var s = current();
+          s.utterances.push(u);
+          s.updatedAt = Date.now();
+          els.utteranceList.appendChild(utteranceEl(u));
+          els.transcriptEmpty.hidden = true;
+          diag.finalCount++;
+          save(false);
+          updateCounts();
+          renderSessions();
+          return true;
+        }
+        // When recognition ends on its own, any unfinalised interim text would
+        // otherwise be lost: keep it as an utterance before restarting.
+        function salvageInterim() {
+          if (!lastInterimText) return;
+          var stick = nearBottom();
+          commitUtterance(lastInterimText);
+          lastInterimText = "";
+          els.interimRow.hidden = true;
+          els.interimText.textContent = "";
+          if (stick) scrollTranscriptToBottom(true);
+          renderDiag();
+        }
+
         function handleResult(event) {
           var interim = "";
           var stick = nearBottom();
@@ -814,24 +889,13 @@
             var result = event.results[i];
             var text = result[0] ? result[0].transcript : "";
             if (result.isFinal) {
-              var trimmed = text.trim();
-              if (trimmed) {
-                var u = { t: Math.floor(elapsedMsNow() / 1000), text: trimmed };
-                var s = current();
-                s.utterances.push(u);
-                s.updatedAt = Date.now();
-                els.utteranceList.appendChild(utteranceEl(u));
-                els.transcriptEmpty.hidden = true;
-                diag.finalCount++;
-                save(false);
-                updateCounts();
-                renderSessions();
-              }
+              commitUtterance(text);
             } else {
               interim += text;
               diag.interimCount++;
             }
           }
+          lastInterimText = interim.trim();
           resultsThisRun++;
           diag.lastResultAt = Date.now();
           els.bannerSilent.hidden = true;
@@ -873,7 +937,10 @@
           rec.onerror = handleError;
           rec.onend = function () {
             if (!recording) return;
-            // Chrome ends recognition on its own (silence, time limits): restart.
+            // Chrome ends recognition on its own (silence, time limits):
+            // salvage unfinalised interim text, then restart with minimal gap
+            // so speech during the restart is not missed.
+            salvageInterim();
             diag.restarts++;
             renderDiag();
             clearTimeout(restartTimer);
@@ -885,15 +952,22 @@
                 recognition = createRecognition();
                 try { recognition.start(); } catch (e2) { /* next onend/error will surface it */ }
               }
-            }, 350);
+            }, 50);
           };
           return rec;
         }
 
         function startMicMeter() {
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve(false);
-          return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+          // Distant-voice capture: noise suppression / echo cancellation tuned
+          // for close-up calls can erase a teacher across the room, so turn
+          // them off and let auto gain lift the quiet input instead.
+          return navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }
+          }).then(function (stream) {
             micStream = stream;
+            var track = stream.getAudioTracks()[0];
+            els.diagMic.textContent = (track && track.label) ? track.label : "（名前を取得できませんでした）";
             var AC = window.AudioContext || window.webkitAudioContext;
             if (AC) {
               audioCtx = new AC();
@@ -916,6 +990,8 @@
             micStream = null;
           }
           setMeter(0);
+          peakHold = peakSinceStart; // keep the run's max peak visible after stopping
+          renderPeak();
         }
 
         function requestWakeLock() {
@@ -937,6 +1013,7 @@
           els.bannerDenied.hidden = true;
           hideNotice();
           els.bannerSilent.hidden = true;
+          els.bannerLowInput.hidden = true;
           // Ask for the mic first: this surfaces the permission prompt reliably
           // and feeds the level meter. Recognition then uses the same grant.
           startMicMeter().then(function () {
@@ -955,6 +1032,10 @@
           recordStartedAt = Date.now();
           runStartedAt = Date.now();
           resultsThisRun = 0;
+          lastInterimText = "";
+          peakSinceStart = 0;
+          peakHold = 0;
+          renderPeak();
           setRecordingUI();
           requestWakeLock();
           recognition = createRecognition();
@@ -971,6 +1052,13 @@
             s2.elapsedMs = elapsedMsNow();
             if (resultsThisRun === 0 && Date.now() - runStartedAt >= 25000) {
               els.bannerSilent.hidden = false;
+            }
+            // Distant voice barely arriving: warn once the run has had time
+            // to hear the teacher, and clear it as soon as input picks up.
+            if (peakSinceStart >= LOW_INPUT_PEAK) {
+              els.bannerLowInput.hidden = true;
+            } else if (Date.now() - runStartedAt >= LOW_INPUT_AFTER_MS) {
+              els.bannerLowInput.hidden = false;
             }
           }, 250);
           // Persist elapsed periodically so a crash/reload keeps the clock.
@@ -993,7 +1081,9 @@
           }
           els.interimRow.hidden = true;
           els.interimText.textContent = "";
+          lastInterimText = "";
           els.bannerSilent.hidden = true;
+          els.bannerLowInput.hidden = true;
           stopMicMeter();
           releaseWakeLock();
           setRecordingUI();

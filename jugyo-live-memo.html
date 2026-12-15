@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>授業ライブメモ（サイト版）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eceef1;
+        --panel: #ffffff;
+        --panel-2: #f4f5f7;
+        --ink: #14171c;
+        --ink-2: #4c5462;
+        --ink-3: #7c8594;
+        --line: #d8dce2;
+        --line-strong: #b9c0ca;
+        --accent: #0b6e63;
+        --accent-ink: #ffffff;
+        --rec: #d92d20;
+        --rec-soft: #fdecea;
+        --warn-bg: #fff4d6;
+        --warn-line: #e3b93c;
+        --warn-ink: #5c4700;
+        --err-bg: #fdecea;
+        --err-line: #e5736a;
+        --err-ink: #7a1710;
+        --ok: #0b6e63;
+        --meter-off: #d8dce2;
+        --shadow: 0 1px 2px rgba(20, 23, 28, 0.06), 0 8px 24px rgba(20, 23, 28, 0.05);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e1013;
+          --panel: #171a1f;
+          --panel-2: #1e2229;
+          --ink: #eef1f5;
+          --ink-2: #b3bcc9;
+          --ink-3: #828d9d;
+          --line: #2b3038;
+          --line-strong: #3d444f;
+          --accent: #2bb3a3;
+          --accent-ink: #06231f;
+          --rec: #ff5a4d;
+          --rec-soft: #3a1a17;
+          --warn-bg: #38300f;
+          --warn-line: #8a711c;
+          --warn-ink: #f2d98c;
+          --err-bg: #3a1a17;
+          --err-line: #8c3a33;
+          --err-ink: #ffb4ab;
+          --ok: #2bb3a3;
+          --meter-off: #2b3038;
+          --shadow: none;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", sans-serif;
+        line-height: 1.6;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      button:focus-visible, input:focus-visible, summary:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+
+      /* ---------- top control bar ---------- */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar-inner {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      .status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .status-dot {
+        width: 14px; height: 14px;
+        border-radius: 50%;
+        background: var(--ink-3);
+        flex: none;
+      }
+      body.recording .status-dot {
+        background: var(--rec);
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(217, 45, 32, 0.45); }
+        50% { box-shadow: 0 0 0 9px rgba(217, 45, 32, 0); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        body.recording .status-dot { animation: none; }
+      }
+      .status-label { font-weight: 900; font-size: 1.05rem; letter-spacing: 0.02em; white-space: nowrap; }
+      body.recording .status-label { color: var(--rec); }
+      .timer {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 2.1rem;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.01em;
+      }
+      .meter-wrap { display: flex; flex-direction: column; gap: 3px; }
+      .meter-label { font-size: 0.68rem; color: var(--ink-3); font-weight: 700; letter-spacing: 0.08em; }
+      .meter { display: flex; gap: 2px; align-items: flex-end; height: 20px; }
+      .meter i {
+        width: 5px;
+        border-radius: 1px;
+        background: var(--meter-off);
+        display: block;
+      }
+      .meter i.on { background: var(--ok); }
+      .meter i.on.hot { background: var(--rec); }
+      .topbar-spacer { flex: 1; }
+      .btn-record {
+        border: none;
+        border-radius: 999px;
+        padding: 14px 30px;
+        font-size: 1.05rem;
+        font-weight: 900;
+        background: var(--accent);
+        color: var(--accent-ink);
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 52px;
+      }
+      .btn-record .glyph {
+        width: 13px; height: 13px; border-radius: 50%;
+        background: currentColor; flex: none;
+      }
+      body.recording .btn-record { background: var(--rec); color: #fff; }
+      body.recording .btn-record .glyph { border-radius: 2px; }
+      .btn-record:disabled { opacity: 0.45; cursor: not-allowed; }
+
+      /* ---------- layout ---------- */
+      .layout {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: 308px minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+      .panel-pad { padding: 18px; }
+      .panel h2 {
+        margin: 0 0 12px;
+        font-size: 0.82rem;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        color: var(--ink-2);
+      }
+      aside { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+      /* sessions */
+      .btn-new {
+        width: 100%;
+        border: 1.5px dashed var(--line-strong);
+        background: transparent;
+        border-radius: 10px;
+        padding: 11px;
+        font-weight: 700;
+        min-height: 46px;
+        margin-bottom: 12px;
+      }
+      .btn-new:hover { border-color: var(--accent); color: var(--accent); }
+      .session-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .session-item {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        background: var(--panel);
+      }
+      .session-item.current { border-color: var(--accent); background: var(--panel-2); }
+      .session-main { flex: 1; min-width: 0; text-align: left; background: none; border: none; padding: 2px 0; min-height: 40px; }
+      .session-title { font-weight: 700; overflow-wrap: anywhere; line-height: 1.4; }
+      .session-meta { font-size: 0.78rem; color: var(--ink-3); margin-top: 2px; }
+      .session-del {
+        flex: none;
+        border: 1px solid var(--line);
+        background: transparent;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--ink-2);
+        min-height: 36px;
+        min-width: 44px;
+      }
+      .session-del.confirming { background: var(--rec); border-color: var(--rec); color: #fff; }
+      .empty-note { color: var(--ink-3); font-size: 0.88rem; margin: 0; }
+
+      /* diagnostics */
+      .diag { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 0.86rem; }
+      .diag dt { color: var(--ink-3); font-weight: 700; white-space: nowrap; }
+      .diag dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+      .diag dd.bad { color: var(--rec); font-weight: 700; }
+
+      /* help */
+      .help ol { margin: 0; padding-left: 1.3em; font-size: 0.9rem; color: var(--ink-2); }
+      .help li { margin-bottom: 6px; }
+      .help p { font-size: 0.85rem; color: var(--ink-3); margin: 10px 0 0; }
+
+      /* ---------- main / transcript ---------- */
+      main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+      .banner {
+        border-radius: var(--radius);
+        padding: 14px 18px;
+        border: 1px solid;
+        font-size: 0.94rem;
+      }
+      .banner[hidden] { display: none; }
+      .banner strong { display: block; margin-bottom: 4px; }
+      .banner ol, .banner ul { margin: 6px 0 0; padding-left: 1.3em; }
+      .banner-warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+      .banner-err { background: var(--err-bg); border-color: var(--err-line); color: var(--err-ink); }
+
+      .title-row { display: flex; gap: 12px; align-items: stretch; flex-wrap: wrap; }
+      .title-input {
+        flex: 1 1 260px;
+        font-size: 1.3rem;
+        font-weight: 900;
+        padding: 12px 16px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--panel);
+        min-height: 56px;
+        min-width: 0;
+      }
+      .title-input::placeholder { color: var(--ink-3); font-weight: 500; }
+      .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+      .btn-action {
+        border: 1px solid var(--line-strong);
+        background: var(--panel);
+        border-radius: var(--radius);
+        padding: 12px 20px;
+        font-weight: 900;
+        min-height: 56px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .btn-action.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .btn-action:disabled { opacity: 0.4; cursor: not-allowed; }
+      .btn-action.copied { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+      .transcript-panel { padding: 0; overflow: hidden; }
+      .transcript-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel-2);
+        font-size: 0.85rem;
+        color: var(--ink-2);
+      }
+      .transcript-head .counts { font-variant-numeric: tabular-nums; }
+      .transcript {
+        padding: 20px;
+        max-height: min(62vh, 720px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .utterance {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        gap: 14px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .utterance:last-child { border-bottom: none; }
+      .utterance[hidden] { display: none; }
+      .utt-time {
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: 0.82rem;
+        color: var(--ink-3);
+        padding-top: 5px;
+        font-variant-numeric: tabular-nums;
+      }
+      .utt-text { font-size: 1.08rem; line-height: 1.75; overflow-wrap: anywhere; }
+      .interim-row .utt-text { color: var(--ink-3); }
+      .interim-row .utt-time { color: var(--rec); font-weight: 600; }
+      .transcript-empty { color: var(--ink-3); padding: 28px 4px; font-size: 1rem; }
+      .transcript-empty strong { color: var(--ink-2); display: block; margin-bottom: 6px; font-size: 1.05rem; }
+
+      .footnote { font-size: 0.84rem; color: var(--ink-3); margin: 0; }
+
+      @media (max-width: 860px) {
+        .layout { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 14px; }
+        main { order: -1; }
+        .topbar-inner { padding: 10px 14px; gap: 12px; }
+        .timer { font-size: 1.7rem; }
+        .btn-record { flex: 1 1 100%; justify-content: center; order: 3; }
+        .meter-wrap { margin-left: auto; }
+        .transcript { max-height: 52vh; padding: 14px; }
+        .utterance { grid-template-columns: 54px minmax(0, 1fr); gap: 10px; }
+        .utt-text { font-size: 1rem; }
+        .actions { flex: 1 1 100%; }
+        .btn-action { flex: 1; justify-content: center; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-label" id="statusLabel">待機中</span>
+        </div>
+        <div class="timer" id="timer" aria-label="経過時間">0:00</div>
+        <div class="meter-wrap" aria-hidden="true">
+          <span class="meter-label">マイク入力</span>
+          <div class="meter" id="meter"></div>
+        </div>
+        <div class="topbar-spacer"></div>
+        <button class="btn-record" id="btnRecord" type="button">
+          <span class="glyph" aria-hidden="true"></span>
+          <span id="btnRecordLabel">文字起こしを開始</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside>
+        <section class="panel panel-pad" aria-labelledby="sessionsHeading">
+          <h2 id="sessionsHeading">授業セッション</h2>
+          <button class="btn-new" id="btnNew" type="button">＋ 新しい授業を始める</button>
+          <ul class="session-list" id="sessionList"></ul>
+        </section>
+
+        <section class="panel panel-pad" aria-labelledby="diagHeading">
+          <h2 id="diagHeading">診断</h2>
+          <dl class="diag">
+            <dt>音声認識</dt><dd id="diagSupport">確認中…</dd>
+            <dt>確定した発話</dt><dd id="diagFinal">0 件</dd>
+            <dt>途中経過の受信</dt><dd id="diagInterim">0 回</dd>
+            <dt>認識の再起動</dt><dd id="diagRestart">0 回</dd>
+            <dt>最後の結果</dt><dd id="diagLastResult">—</dd>
+            <dt>最後のエラー</dt><dd id="diagLastError">なし</dd>
+            <dt>この端末への保存</dt><dd id="diagSaved">—</dd>
+          </dl>
+        </section>
+
+        <section class="panel panel-pad help" aria-labelledby="helpHeading">
+          <h2 id="helpHeading">使い方</h2>
+          <ol>
+            <li>このページを <strong>Chrome の通常タブ</strong>で開く（アプリ内表示だとマイク許可が渡らないことがあります）</li>
+            <li>授業名を入れて「文字起こしを開始」。マイク許可のポップアップが出たら「許可」</li>
+            <li>まとめがほしいタイミングで「全文コピー」して、チャットに貼って要約を頼む</li>
+          </ol>
+          <p>文字起こしはこのブラウザの中（localStorage）に自動保存されます。リロードしても消えませんが、別の端末・別のブラウザには引き継がれません。</p>
+        </section>
+      </aside>
+
+      <main>
+        <div class="banner banner-err" id="bannerUnsupported" hidden>
+          <strong>このブラウザでは音声認識が使えません</strong>
+          ブラウザ標準の音声認識（SpeechRecognition）に対応していないため、文字起こしを開始できません。
+          PC の <strong>Google Chrome</strong> でこのページを開き直してください（Edge でも動く場合があります。Safari / Firefox は非対応です）。
+        </div>
+
+        <div class="banner banner-err" id="bannerDenied" hidden>
+          <strong>マイクが開けませんでした（許可が拒否されています）</strong>
+          次の手順でこのサイトのマイクを許可してから、もう一度開始してください。
+          <ol>
+            <li>アドレスバー左端のアイコン（調整スライダーのマーク）をクリック</li>
+            <li>「マイク」を<strong>許可</strong>に切り替える。項目がなければ「サイトの設定」→「マイク」→「許可」</li>
+            <li>ページを再読み込みして、開始ボタンを押す</li>
+          </ol>
+          それでもポップアップも出ない場合は、アプリ内表示ではなく Chrome の通常タブで開いているか確認してください。
+        </div>
+
+        <div class="banner banner-warn" id="bannerSilent" hidden>
+          <strong>開始から25秒たっても、認識結果が1件も届いていません</strong>
+          無言で失敗している可能性があります。上部の「マイク入力」メーターが声に反応して振れているか確認してください。
+          振れていない場合はマイクの選択・ミュート・Windows のマイク設定を、振れているのに結果が来ない場合はネット接続を確認し、一度停止して開始し直してください。
+        </div>
+
+        <div class="banner banner-warn" id="bannerNotice" hidden></div>
+
+        <div class="title-row">
+          <input class="title-input" id="titleInput" type="text" placeholder="授業名（例：人文科学入門）" aria-label="授業名" autocomplete="off" />
+          <div class="actions">
+            <button class="btn-action primary" id="btnCopy" type="button">全文コピー</button>
+            <button class="btn-action" id="btnDownload" type="button">.txt ダウンロード</button>
+          </div>
+        </div>
+
+        <section class="panel transcript-panel" aria-labelledby="transcriptHeading">
+          <div class="transcript-head">
+            <span id="transcriptHeading" style="font-weight:900;">文字起こし</span>
+            <span class="counts" id="counts">0 発話 ・ 0 文字</span>
+          </div>
+          <div class="transcript" id="transcript">
+            <div class="transcript-empty" id="transcriptEmpty">
+              <strong>まだ何も記録されていません</strong>
+              「文字起こしを開始」を押して話すと、確定した発話が経過時間つきでここに並びます。
+            </div>
+            <div id="utteranceList"></div>
+            <div class="utterance interim-row" id="interimRow" hidden>
+              <span class="utt-time" id="interimTime">…</span>
+              <span class="utt-text" id="interimText"></span>
+            </div>
+          </div>
+        </section>
+
+        <p class="footnote">認識が自動で止まっても自動で再開します。画面を開いたままにしてください（タブを閉じたり画面を消灯したりすると認識は止まります）。</p>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var STORAGE_KEY = "jugyo-live-memo-sessions-v1";
+        var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+        var els = {
+          statusLabel: document.getElementById("statusLabel"),
+          timer: document.getElementById("timer"),
+          meter: document.getElementById("meter"),
+          btnRecord: document.getElementById("btnRecord"),
+          btnRecordLabel: document.getElementById("btnRecordLabel"),
+          btnNew: document.getElementById("btnNew"),
+          sessionList: document.getElementById("sessionList"),
+          titleInput: document.getElementById("titleInput"),
+          btnCopy: document.getElementById("btnCopy"),
+          btnDownload: document.getElementById("btnDownload"),
+          transcript: document.getElementById("transcript"),
+          transcriptEmpty: document.getElementById("transcriptEmpty"),
+          utteranceList: document.getElementById("utteranceList"),
+          interimRow: document.getElementById("interimRow"),
+          interimTime: document.getElementById("interimTime"),
+          interimText: document.getElementById("interimText"),
+          counts: document.getElementById("counts"),
+          bannerUnsupported: document.getElementById("bannerUnsupported"),
+          bannerDenied: document.getElementById("bannerDenied"),
+          bannerSilent: document.getElementById("bannerSilent"),
+          bannerNotice: document.getElementById("bannerNotice"),
+          diagSupport: document.getElementById("diagSupport"),
+          diagFinal: document.getElementById("diagFinal"),
+          diagInterim: document.getElementById("diagInterim"),
+          diagRestart: document.getElementById("diagRestart"),
+          diagLastResult: document.getElementById("diagLastResult"),
+          diagLastError: document.getElementById("diagLastError"),
+          diagSaved: document.getElementById("diagSaved")
+        };
+
+        /* ---------- state ---------- */
+        var state = loadState();
+        var recording = false;       // user intent: recognition should be running
+        var recognition = null;
+        var restartTimer = null;
+        var tickTimer = null;
+        var recordStartedAt = 0;     // Date.now() when current run started
+        var elapsedBaseMs = 0;       // elapsed accumulated before current run
+        var runStartedAt = 0;        // for the 25s silent check (per start press)
+        var resultsThisRun = 0;
+        var diag = { finalCount: 0, interimCount: 0, restarts: 0, lastResultAt: null, lastError: null };
+        var micStream = null;
+        var audioCtx = null;
+        var analyser = null;
+        var meterRaf = null;
+        var wakeLock = null;
+        var confirmDeleteId = null;
+        var confirmDeleteTimer = null;
+
+        function uid() {
+          return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        }
+        function newSession() {
+          var now = Date.now();
+          return { id: uid(), title: "", createdAt: now, updatedAt: now, elapsedMs: 0, utterances: [] };
+        }
+        function loadState() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              if (parsed && Array.isArray(parsed.sessions) && parsed.sessions.length) {
+                var cur = parsed.sessions.filter(function (s) { return s.id === parsed.currentId; })[0];
+                if (!cur) parsed.currentId = parsed.sessions[0].id;
+                return parsed;
+              }
+            }
+          } catch (e) { /* fall through to fresh state */ }
+          var s = newSession();
+          return { sessions: [s], currentId: s.id };
+        }
+        function current() {
+          return state.sessions.filter(function (s) { return s.id === state.currentId; })[0] || state.sessions[0];
+        }
+        var saveTimer = null;
+        function save(immediate) {
+          var write = function () {
+            saveTimer = null;
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              els.diagSaved.textContent = clockTime(Date.now());
+              els.diagSaved.classList.remove("bad");
+            } catch (e) {
+              els.diagSaved.textContent = "保存失敗（容量不足の可能性）";
+              els.diagSaved.classList.add("bad");
+              showNotice("この端末への保存に失敗しました。全文コピーか .txt ダウンロードで退避してください。");
+            }
+          };
+          if (immediate) { if (saveTimer) clearTimeout(saveTimer); write(); }
+          else if (!saveTimer) saveTimer = setTimeout(write, 400);
+        }
+
+        /* ---------- formatting ---------- */
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function fmtElapsed(sec) {
+          sec = Math.max(0, Math.floor(sec));
+          var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+          return h > 0 ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s);
+        }
+        function fmtStamp(sec) { return "[" + fmtElapsed(sec) + "]"; }
+        function clockTime(ts) {
+          var d = new Date(ts);
+          return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+        }
+        function dateLabel(ts) {
+          var d = new Date(ts);
+          return (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+        }
+        function elapsedMsNow() {
+          return recording ? elapsedBaseMs + (Date.now() - recordStartedAt) : current().elapsedMs;
+        }
+
+        /* ---------- meter ---------- */
+        var meterBars = [];
+        (function buildMeter() {
+          for (var i = 0; i < 24; i++) {
+            var bar = document.createElement("i");
+            bar.style.height = (5 + Math.round((i / 23) * 15)) + "px";
+            els.meter.appendChild(bar);
+            meterBars.push(bar);
+          }
+        })();
+        function setMeter(level) { // 0..1
+          var lit = Math.round(level * meterBars.length);
+          meterBars.forEach(function (bar, i) {
+            bar.className = i < lit ? (i >= meterBars.length - 4 ? "on hot" : "on") : "";
+          });
+        }
+        function meterLoop() {
+          if (!analyser) return;
+          var buf = new Uint8Array(analyser.fftSize);
+          analyser.getByteTimeDomainData(buf);
+          var sum = 0;
+          for (var i = 0; i < buf.length; i++) {
+            var v = (buf[i] - 128) / 128;
+            sum += v * v;
+          }
+          var rms = Math.sqrt(sum / buf.length);
+          setMeter(Math.min(1, rms * 4));
+          meterRaf = requestAnimationFrame(meterLoop);
+        }
+
+        /* ---------- banners ---------- */
+        function showNotice(text) {
+          els.bannerNotice.textContent = text;
+          els.bannerNotice.hidden = false;
+        }
+        function hideNotice() { els.bannerNotice.hidden = true; }
+
+        /* ---------- rendering ---------- */
+        function renderSessions() {
+          els.sessionList.innerHTML = "";
+          var sorted = state.sessions.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+          sorted.forEach(function (s) {
+            var li = document.createElement("li");
+            li.className = "session-item" + (s.id === state.currentId ? " current" : "");
+            var main = document.createElement("button");
+            main.type = "button";
+            main.className = "session-main";
+            var title = document.createElement("div");
+            title.className = "session-title";
+            title.textContent = s.title || "（無題の授業）";
+            var meta = document.createElement("div");
+            meta.className = "session-meta";
+            meta.textContent = dateLabel(s.createdAt) + " ・ " + s.utterances.length + " 発話 ・ " + fmtElapsed(s.elapsedMs / 1000);
+            main.appendChild(title);
+            main.appendChild(meta);
+            main.addEventListener("click", function () { switchSession(s.id); });
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "session-del" + (confirmDeleteId === s.id ? " confirming" : "");
+            del.textContent = confirmDeleteId === s.id ? "本当に削除" : "削除";
+            del.setAttribute("aria-label", (s.title || "無題の授業") + " を削除");
+            del.addEventListener("click", function () { deleteSession(s.id); });
+            li.appendChild(main);
+            li.appendChild(del);
+            els.sessionList.appendChild(li);
+          });
+        }
+
+        function renderTranscript() {
+          var s = current();
+          els.utteranceList.innerHTML = "";
+          var frag = document.createDocumentFragment();
+          s.utterances.forEach(function (u) { frag.appendChild(utteranceEl(u)); });
+          els.utteranceList.appendChild(frag);
+          els.transcriptEmpty.hidden = s.utterances.length > 0;
+          updateCounts();
+          scrollTranscriptToBottom(true);
+        }
+        function utteranceEl(u) {
+          var row = document.createElement("div");
+          row.className = "utterance";
+          var time = document.createElement("span");
+          time.className = "utt-time";
+          time.textContent = fmtStamp(u.t);
+          var text = document.createElement("span");
+          text.className = "utt-text";
+          text.textContent = u.text;
+          row.appendChild(time);
+          row.appendChild(text);
+          return row;
+        }
+        function updateCounts() {
+          var s = current();
+          var chars = s.utterances.reduce(function (n, u) { return n + u.text.length; }, 0);
+          els.counts.textContent = s.utterances.length + " 発話 ・ " + chars.toLocaleString() + " 文字";
+          var has = s.utterances.length > 0;
+          els.btnCopy.disabled = !has;
+          els.btnDownload.disabled = !has;
+        }
+        function nearBottom() {
+          var el = els.transcript;
+          return el.scrollHeight - el.scrollTop - el.clientHeight < 140;
+        }
+        function scrollTranscriptToBottom(force) {
+          if (force || nearBottom()) els.transcript.scrollTop = els.transcript.scrollHeight;
+        }
+        function renderDiag() {
+          els.diagFinal.textContent = current().utterances.length + " 件";
+          els.diagInterim.textContent = diag.interimCount + " 回";
+          els.diagRestart.textContent = diag.restarts + " 回";
+          els.diagLastResult.textContent = diag.lastResultAt ? clockTime(diag.lastResultAt) : "—";
+          els.diagLastError.textContent = diag.lastError || "なし";
+          els.diagLastError.classList.toggle("bad", !!diag.lastError);
+        }
+        function renderTitle() {
+          if (document.activeElement !== els.titleInput) els.titleInput.value = current().title;
+        }
+        function renderTimer() {
+          els.timer.textContent = fmtElapsed(elapsedMsNow() / 1000);
+        }
+        function renderAll() {
+          renderSessions();
+          renderTranscript();
+          renderTitle();
+          renderTimer();
+          renderDiag();
+        }
+
+        /* ---------- session ops ---------- */
+        function switchSession(id) {
+          if (id === state.currentId) return;
+          if (recording) stopRecording();
+          state.currentId = id;
+          confirmDeleteId = null;
+          save(true);
+          renderAll();
+        }
+        function deleteSession(id) {
+          if (confirmDeleteId !== id) {
+            confirmDeleteId = id;
+            renderSessions();
+            clearTimeout(confirmDeleteTimer);
+            confirmDeleteTimer = setTimeout(function () { confirmDeleteId = null; renderSessions(); }, 4000);
+            return;
+          }
+          clearTimeout(confirmDeleteTimer);
+          confirmDeleteId = null;
+          if (id === state.currentId && recording) stopRecording();
+          state.sessions = state.sessions.filter(function (s) { return s.id !== id; });
+          if (!state.sessions.length) state.sessions.push(newSession());
+          if (!state.sessions.some(function (s) { return s.id === state.currentId; })) {
+            state.currentId = state.sessions[0].id;
+          }
+          save(true);
+          renderAll();
+        }
+        els.btnNew.addEventListener("click", function () {
+          var cur = current();
+          if (!cur.title && cur.utterances.length === 0 && cur.elapsedMs === 0) {
+            els.titleInput.focus();
+            return;
+          }
+          if (recording) stopRecording();
+          var s = newSession();
+          state.sessions.push(s);
+          state.currentId = s.id;
+          save(true);
+          renderAll();
+          els.titleInput.focus();
+        });
+        els.titleInput.addEventListener("input", function () {
+          var s = current();
+          s.title = els.titleInput.value;
+          s.updatedAt = Date.now();
+          save(false);
+          renderSessions();
+        });
+
+        /* ---------- export ---------- */
+        function fullText() {
+          var s = current();
+          var lines = [];
+          lines.push(s.title || "（無題の授業）");
+          lines.push(dateLabel(s.createdAt) + " 開始 ・ 経過 " + fmtElapsed(s.elapsedMs / 1000) + " ・ " + s.utterances.length + " 発話");
+          lines.push("");
+          s.utterances.forEach(function (u) { lines.push(fmtStamp(u.t) + " " + u.text); });
+          return lines.join("\n");
+        }
+        els.btnCopy.addEventListener("click", function () {
+          var text = fullText();
+          var done = function () {
+            els.btnCopy.textContent = "コピーしました";
+            els.btnCopy.classList.add("copied");
+            setTimeout(function () {
+              els.btnCopy.textContent = "全文コピー";
+              els.btnCopy.classList.remove("copied");
+            }, 2000);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+          } else {
+            fallbackCopy(text, done);
+          }
+        });
+        function fallbackCopy(text, done) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); done(); }
+          catch (e) { showNotice("コピーに失敗しました。.txt ダウンロードを使ってください。"); }
+          document.body.removeChild(ta);
+        }
+        els.btnDownload.addEventListener("click", function () {
+          var s = current();
+          var safe = (s.title || "授業ライブメモ").replace(/[\\/:*?"<>|]/g, "_").trim() || "授業ライブメモ";
+          var d = new Date(s.createdAt);
+          var name = safe + "_" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".txt";
+          var blob = new Blob([fullText()], { type: "text/plain;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+        });
+
+        /* ---------- recognition ---------- */
+        function setRecordingUI() {
+          document.body.classList.toggle("recording", recording);
+          els.statusLabel.textContent = recording ? "文字起こし中" : "待機中";
+          els.btnRecordLabel.textContent = recording ? "停止する" : "文字起こしを開始";
+        }
+
+        function handleResult(event) {
+          var interim = "";
+          var stick = nearBottom();
+          for (var i = event.resultIndex; i < event.results.length; i++) {
+            var result = event.results[i];
+            var text = result[0] ? result[0].transcript : "";
+            if (result.isFinal) {
+              var trimmed = text.trim();
+              if (trimmed) {
+                var u = { t: Math.floor(elapsedMsNow() / 1000), text: trimmed };
+                var s = current();
+                s.utterances.push(u);
+                s.updatedAt = Date.now();
+                els.utteranceList.appendChild(utteranceEl(u));
+                els.transcriptEmpty.hidden = true;
+                diag.finalCount++;
+                save(false);
+                updateCounts();
+                renderSessions();
+              }
+            } else {
+              interim += text;
+              diag.interimCount++;
+            }
+          }
+          resultsThisRun++;
+          diag.lastResultAt = Date.now();
+          els.bannerSilent.hidden = true;
+          if (interim.trim()) {
+            els.interimRow.hidden = false;
+            els.interimTime.textContent = fmtStamp(elapsedMsNow() / 1000);
+            els.interimText.textContent = interim.trim();
+          } else {
+            els.interimRow.hidden = true;
+            els.interimText.textContent = "";
+          }
+          if (stick) scrollTranscriptToBottom(true);
+          renderDiag();
+        }
+
+        function handleError(event) {
+          var err = event.error || "unknown";
+          diag.lastError = err + "（" + clockTime(Date.now()) + "）";
+          renderDiag();
+          if (err === "not-allowed" || err === "service-not-allowed") {
+            stopRecording();
+            els.bannerDenied.hidden = false;
+          } else if (err === "audio-capture") {
+            stopRecording();
+            showNotice("マイクが見つかりませんでした。マイクが接続されているか、他のアプリが占有していないか確認してください。");
+          } else if (err === "network") {
+            showNotice("音声認識サーバーへの接続でエラーが出ました（network）。ネット接続を確認してください。再開を試み続けます。");
+          }
+          // no-speech / aborted: onend will auto-restart while recording.
+        }
+
+        function createRecognition() {
+          var rec = new SR();
+          rec.lang = "ja-JP";
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.maxAlternatives = 1;
+          rec.onresult = handleResult;
+          rec.onerror = handleError;
+          rec.onend = function () {
+            if (!recording) return;
+            // Chrome ends recognition on its own (silence, time limits): restart.
+            diag.restarts++;
+            renderDiag();
+            clearTimeout(restartTimer);
+            restartTimer = setTimeout(function () {
+              if (!recording) return;
+              try { rec.start(); }
+              catch (e) {
+                // Already running or in a bad state: rebuild fresh.
+                recognition = createRecognition();
+                try { recognition.start(); } catch (e2) { /* next onend/error will surface it */ }
+              }
+            }, 350);
+          };
+          return rec;
+        }
+
+        function startMicMeter() {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve(false);
+          return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+            micStream = stream;
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+              audioCtx = new AC();
+              var source = audioCtx.createMediaStreamSource(stream);
+              analyser = audioCtx.createAnalyser();
+              analyser.fftSize = 1024;
+              source.connect(analyser);
+              meterLoop();
+            }
+            return true;
+          });
+        }
+        function stopMicMeter() {
+          if (meterRaf) cancelAnimationFrame(meterRaf);
+          meterRaf = null;
+          analyser = null;
+          if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
+          if (micStream) {
+            micStream.getTracks().forEach(function (t) { t.stop(); });
+            micStream = null;
+          }
+          setMeter(0);
+        }
+
+        function requestWakeLock() {
+          if (navigator.wakeLock && navigator.wakeLock.request) {
+            navigator.wakeLock.request("screen").then(function (lock) {
+              wakeLock = lock;
+            }).catch(function () { /* optional */ });
+          }
+        }
+        function releaseWakeLock() {
+          if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
+        }
+        document.addEventListener("visibilitychange", function () {
+          if (recording && document.visibilityState === "visible" && !wakeLock) requestWakeLock();
+        });
+
+        function startRecording() {
+          if (!SR || recording) return;
+          els.bannerDenied.hidden = true;
+          hideNotice();
+          els.bannerSilent.hidden = true;
+          // Ask for the mic first: this surfaces the permission prompt reliably
+          // and feeds the level meter. Recognition then uses the same grant.
+          startMicMeter().then(function () {
+            beginRecognition();
+          }).catch(function (err) {
+            diag.lastError = (err && err.name ? err.name : "getUserMedia error") + "（" + clockTime(Date.now()) + "）";
+            renderDiag();
+            els.bannerDenied.hidden = false;
+          });
+        }
+
+        function beginRecognition() {
+          var s = current();
+          recording = true;
+          elapsedBaseMs = s.elapsedMs;
+          recordStartedAt = Date.now();
+          runStartedAt = Date.now();
+          resultsThisRun = 0;
+          setRecordingUI();
+          requestWakeLock();
+          recognition = createRecognition();
+          try {
+            recognition.start();
+          } catch (e) {
+            diag.lastError = "start失敗: " + e.message;
+            renderDiag();
+          }
+          clearInterval(tickTimer);
+          tickTimer = setInterval(function () {
+            renderTimer();
+            var s2 = current();
+            s2.elapsedMs = elapsedMsNow();
+            if (resultsThisRun === 0 && Date.now() - runStartedAt >= 25000) {
+              els.bannerSilent.hidden = false;
+            }
+          }, 250);
+          // Persist elapsed periodically so a crash/reload keeps the clock.
+          save(false);
+        }
+
+        function stopRecording() {
+          if (!recording) { setRecordingUI(); return; }
+          recording = false;
+          clearTimeout(restartTimer);
+          clearInterval(tickTimer);
+          var s = current();
+          s.elapsedMs = elapsedBaseMs + (Date.now() - recordStartedAt);
+          s.updatedAt = Date.now();
+          if (recognition) {
+            recognition.onend = null;
+            recognition.onerror = null;
+            try { recognition.stop(); } catch (e) { /* already stopped */ }
+            recognition = null;
+          }
+          els.interimRow.hidden = true;
+          els.interimText.textContent = "";
+          els.bannerSilent.hidden = true;
+          stopMicMeter();
+          releaseWakeLock();
+          setRecordingUI();
+          renderTimer();
+          renderSessions();
+          save(true);
+        }
+
+        els.btnRecord.addEventListener("click", function () {
+          if (recording) stopRecording();
+          else startRecording();
+        });
+
+        window.addEventListener("beforeunload", function (e) {
+          if (recording) {
+            var s = current();
+            s.elapsedMs = elapsedMsNow();
+            save(true);
+            e.preventDefault();
+            e.returnValue = "";
+          }
+        });
+
+        /* ---------- init ---------- */
+        if (!SR) {
+          els.bannerUnsupported.hidden = false;
+          els.btnRecord.disabled = true;
+          els.btnRecordLabel.textContent = "このブラウザでは使えません";
+          els.diagSupport.textContent = "非対応";
+          els.diagSupport.classList.add("bad");
+        } else {
+          els.diagSupport.textContent = "対応（ja-JP）";
+        }
+        setMeter(0);
+        renderAll();
+        save(true);
+      })();
+    </script>
+  </body>
+</html>
